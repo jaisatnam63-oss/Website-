@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mini Wallet App - Demo</title>
+<style>
+  :root{
+    --bg:#0f1720;
+    --card:#11232a;
+    --accent:#07c5a1;
+    --muted:#94a3b8;
+    --danger:#ff6b6b;
+    --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.02);
+    font-family: Inter, system-ui, Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background: linear-gradient(180deg,#071220 0%, #082431 60%);
+    color:#e6f0f0;
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:18px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    width:100%;
+    max-width:420px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border-radius:16px;
+    padding:0;
+    box-shadow:0 10px 30px rgba(2,6,23,0.6);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    min-height:820px;
+  }
+
+  header.app-header{
+    padding:12px 16px;
+    background: linear-gradient(90deg, rgba(7,197,161,0.06), rgba(255,255,255,0.01));
+    border-bottom:1px solid rgba(255,255,255,0.03);
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  header .brand{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .logo{
+    width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#05a88a);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#042025;
+    box-shadow:0 6px 18px rgba(7,197,161,0.12);
+  }
+  header h1{margin:0;font-size:16px}
+  header p{margin:0;font-size:12px;color:var(--muted)}
+
+  main.pages{
+    padding:18px;
+    flex:1;
+    overflow:auto;
+  }
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    margin-bottom:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+
+  .form-row{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  label{font-size:12px;color:var(--muted)}
+  input[type="text"],input[type="email"],input[type="password"],input[type="number"]{
+    padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);
+    background:var(--glass);color:inherit;font-size:15px;
+  }
+  button.primary{
+    background:linear-gradient(90deg,var(--accent),#05a88a);
+    color:#022522;padding:12px;border-radius:12px;border:0;font-weight:600;width:100%;
+    box-shadow:0 8px 20px rgba(7,197,161,0.12);
+  }
+  button.ghost{
+    background:transparent;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:10px;color:var(--muted);
+  }
+
+  .muted{color:var(--muted);font-size:14px}
+
+  /* marquee like top line */
+  .ticker{
+    overflow:hidden;white-space:nowrap;padding:8px 0;
+    border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    margin-bottom:12px;font-weight:600;color:#bff3e4;padding-left:10px;
+  }
+  .ticker > span{
+    display:inline-block;padding-left:100%;
+    animation:scroll 14s linear infinite;
+  }
+  @keyframes scroll{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-100%);}
+  }
+
+  table{width:100%;border-collapse:collapse;color:inherit}
+  table th,table td{padding:10px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left;font-size:14px}
+  .center{display:flex;justify-content:center;align-items:center}
+
+  .big-logo{
+    width:140px;height:140px;border-radius:28px;background:linear-gradient(135deg,#07292b,#0a3940);
+    display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:14px auto;color:var(--accent);
+    box-shadow:0 10px 30px rgba(2,12,18,0.6);
+  }
+
+  /* bottom nav */
+  nav.bottom-nav{
+    display:flex;gap:6px;padding:10px;background:transparent;border-top:1px solid rgba(255,255,255,0.02);
+    justify-content:space-between;align-items:center;padding:12px;
+  }
+  nav.bottom-nav button{flex:1;padding:10px;border-radius:12px;border:0;background:var(--glass-2);color:var(--muted);font-weight:600}
+  nav.bottom-nav button.active{background:linear-gradient(90deg,var(--accent),#05a88a);color:#03211e}
+
+  /* small screens tweak */
+  @media (max-width:420px){
+    .app{min-height:100vh;border-radius:0}
+  }
+
+  /* helper */
+  .row {display:flex;gap:8px}
+  .col {flex:1}
+  .amount-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .amount-btn{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;min-width:68px;text-align:center;cursor:pointer}
+  .pay-row{display:flex;gap:8px;align-items:center}
+  .success{background:linear-gradient(90deg,#0dd6a5,#0cb48f);padding:10px;border-radius:10px;color:#022522;font-weight:700;text-align:center}
+  .danger{background:var(--danger);padding:6px;border-radius:8px;color:#fff;text-align:center}
+  .small{font-size:12px;color:var(--muted)}
+  .admin-badge{background:#0b1220;padding:6px;border-radius:8px;color:#7ee6b9;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo">W</div>
+        <div>
+          <h1 id="headerTitle">Wallet Demo</h1>
+          <p id="headerSub">Aapka digital pocket — demo</p>
+        </div>
+      </div>
+      <div style="margin-left:auto">
+        <button id="btnLogout" class="ghost" style="display:none">Logout</button>
+      </div>
+    </header>
+
+    <main class="pages" id="pages">
+
+      <!-- SIGNUP PAGE (1) -->
+      <section id="page-signup" class="page active">
+        <div class="card">
+          <h3>Sign Up</h3>
+          <div class="form-row">
+            <label>Fast Name</label>
+            <input id="su_fname" type="text" placeholder="First name">
+          </div>
+          <div class="form-row">
+            <label>Last Name</label>
+            <input id="su_lname" type="text" placeholder="Last name">
+          </div>
+          <div class="form-row">
+            <label>Mobile No</label>
+            <input id="su_mobile" type="text" placeholder="Mobile number">
+          </div>
+          <div class="form-row">
+            <label>Email</label>
+            <input id="su_email" type="email" placeholder="Email">
+          </div>
+          <div class="form-row">
+            <label>Password</label>
+            <input id="su_password" type="password" placeholder="Password">
+          </div>
+          <div class="form-row">
+            <label>Confirm Password</label>
+            <input id="su_password2" type="password" placeholder="Confirm password">
+          </div>
+          <div class="form-row">
+            <button class="primary" id="btnSignup">Sign Up</button>
+          </div>
+          <div class="small center">Already have account? <button id="goLogin" class="ghost" style="margin-left:8px">Login</button></div>
+          <div style="margin-top:8px" class="small muted">Admin? <button id="goAdminLogin" class="ghost" style="margin-left:8px">Admin Login</button></div>
+        </div>
+      </section>
+
+      <!-- LOGIN PAGE (2) -->
+      <section id="page-login" class="page">
+        <div class="card">
+          <h3>Login</h3>
+          <div class="form-row">
+            <label>Email</label>
+            <input id="li_email" type="email" placeholder="Email">
+          </div>
+          <div class="form-row">
+            <label>Password</label>
+            <input id="li_password" type="password" placeholder="Password">
+          </div>
+          <div class="form-row">
+            <button class="primary" id="btnLogin">Login</button>
+          </div>
+          <div class="small center">No account? <button id="goSignup" class="ghost" style="margin-left:8px">Sign Up</button></div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD / PAGE 3 -->
+      <section id="page-dashboard" class="page">
+        <div class="ticker"><span id="tickerText">Welcome! Aap apne transactions aur balance yahan dekh sakte hain. Wallet demo — secure & simple.</span></div>
+
+        <div class="card">
+          <h3>Account Summary</h3>
+          <table>
+            <thead>
+              <tr><th>User</th><th>Balance</th><th style="text-align:right">Action</th></tr>
+            </thead>
+            <tbody id="accountTable">
+              <!-- filled by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="big-logo">WL</div>
+
+        <div class="card center">
+          <div style="display:flex;gap:8px;width:100%">
+            <button class="primary" id="navHome">Home</button>
+            <button class="ghost" id="navHistory">History</button>
+            <button class="ghost" id="navWallet">Wallet</button>
+            <button class="ghost" id="navAdd">Add</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WITHDRAW PAGE (4) -->
+      <section id="page-withdraw" class="page">
+        <div class="card">
+          <h3>Withdraw</h3>
+          <div id="withdrawBalance" class="muted" style="margin-bottom:8px"></div>
+          <div class="form-row">
+            <label>Amount</label>
+            <input id="wd_amount" type="number" placeholder="Enter amount">
+          </div>
+          <div class="form-row">
+            <button class="primary" id="btnDoWithdraw">Withdraw</button>
+          </div>
+          <div id="wd_msg" class="small" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- HOME page (5) - same as dashboard but separate route -->
+      <section id="page-home" class="page">
+        <div class="card">
+          <h3>Home</h3>
+          <p class="muted">Yahan aapka quick overview hai.</p>
+          <div style="margin-top:10px" id="homeSummary"></div>
+        </div>
+      </section>
+
+      <!-- ADD PAGE (7) -->
+      <section id="page-add" class="page">
+        <div class="card">
+          <h3>Add Money</h3>
+          <p class="small muted">Select Payment Method</p>
+          <div style="margin-top:8px" class="form-row">
+            <label>Phone pay select</label>
+            <select id="pay_method" style="padding:10px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);color:inherit">
+              <option value="phonepe">PhonePe</option>
+              <option value="upi">UPI</option>
+              <option value="card">Card</option>
+            </select>
+          </div>
+          <div style="margin-top:12px" class="small muted">Choose Amount</div>
+          <div class="amount-btns" style="margin-top:8px">
+            <div class="amount-btn" data-amt="100">₹100</div>
+            <div class="amount-btn" data-amt="200">₹200</div>
+            <div class="amount-btn" data-amt="300">₹300</div>
+            <div class="amount-btn" data-amt="400">₹400</div>
+            <div class="amount-btn" data-amt="500">₹500</div>
+          </div>
+          <div id="selectedAmountBox" style="margin-top:12px"></div>
+          <div style="margin-top:12px" id="payActions"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY (9) -->
+      <section id="page-history" class="page">
+        <div class="card">
+          <h3>History</h3>
+          <div id="historyList" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- WALLET (11) -->
+      <section id="page-wallet" class="page">
+        <div class="card">
+          <h3>Wallet</h3>
+          <div id="walletBalance" class="muted" style="margin-bottom:8px"></div>
+          <div style="display:flex;gap:8px">
+            <button class="primary" id="btnInvite">Invite Friend</button>
+            <button class="ghost" id="btnToWithdraw">Withdraw</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAYMENT SIMULATION modal-ish page -->
+      <section id="page-pay-sim" class="page">
+        <div class="card center">
+          <h3>Processing Payment</h3>
+          <p class="small muted" id="paySimText">Redirecting to PhonePe...</p>
+          <div style="margin-top:12px">
+            <button class="primary" id="btnCompletePay">Complete Payment (simulate)</button>
+            <button class="ghost" id="btnCancelPay" style="margin-left:8px">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN LOGIN + PANEL -->
+      <section id="page-admin-login" class="page">
+        <div class="card">
+          <h3>Admin Login</h3>
+          <div class="form-row"><label>Admin Email</label><input id="ad_email" type="email" placeholder="admin@example.com"></div>
+          <div class="form-row"><label>Password</label><input id="ad_password" type="password" placeholder="password"></div>
+          <div class="form-row"><button class="primary" id="btnAdminLogin">Login as Admin</button></div>
+        </div>
+      </section>
+
+      <section id="page-admin-panel" class="page">
+        <div class="card">
+          <h3>Admin Panel <span class="admin-badge">ADMIN</span></h3>
+          <p class="small muted">Users</p>
+          <div id="adminUsers" style="margin-top:8px"></div>
+          <p class="small muted" style="margin-top:12px">Transactions</p>
+          <div id="adminTx" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav">
+      <button id="bn_home" class="active">Home</button>
+      <button id="bn_history">History</button>
+      <button id="bn_add">Add</button>
+      <button id="bn_wallet">Wallet</button>
+    </nav>
+  </div>
+
+<script>
+/*
+  Mini Wallet SPA JS
+  - localStorage keys:
+     users: [{fname,lname,email,mobile,password,balance}]
+     transactions: [{email,type,amount,date,meta}]
+     currentUser: email
+  - admin credentials hardcoded: admin@example.com / admin123
+*/
+
+// --- Helpers ---
+const $ = (id)=>document.getElementById(id);
+const showPage = (id) => {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = $(id);
+  if(el) el.classList.add('active');
+  // show/hide logout
+  const cu = getCurrentUser();
+  $('btnLogout').style.display = cu ? 'inline-block' : 'none';
+  // header
+  if(id === 'page-admin-panel') {
+    $('headerTitle').textContent = 'Admin Panel';
+    $('headerSub').textContent = 'Manage users & transactions';
+  } else {
+    $('headerTitle').textContent = 'Wallet Demo';
+    $('headerSub').textContent = 'Aapka digital pocket — demo';
+  }
+}
+
+function toast(msg, ok=true){
+  alert(msg);
+}
+
+// storage
+function getUsers(){ return JSON.parse(localStorage.getItem('users')||'[]'); }
+function setUsers(u){ localStorage.setItem('users', JSON.stringify(u)); }
+function getTx(){ return JSON.parse(localStorage.getItem('transactions')||'[]'); }
+function setTx(t){ localStorage.setItem('transactions', JSON.stringify(t)); }
+function getCurrentUser(){ return localStorage.getItem('currentUser') || null; }
+function setCurrentUser(email){ if(email) localStorage.setItem('currentUser', email); else localStorage.removeItem('currentUser'); }
+
+// create demo user if none
+(function ensureDemo(){
+  const u = getUsers();
+  if(u.length === 0){
+    u.push({fname:'Demo',lname:'User',email:'demo@example.com',mobile:'9999999999',password:'demo123',balance:500});
+    setUsers(u);
+    setTx([{email:'demo@example.com',type:'credit',amount:500,date:new Date().toISOString(),meta:'Signup Bonus'}]);
+  }
+})();
+
+// --- Signup ---
+$('btnSignup').addEventListener('click', ()=>{
+  const f = $('su_fname').value.trim();
+  const l = $('su_lname').value.trim();
+  const m = $('su_mobile').value.trim();
+  const e = $('su_email').value.trim().toLowerCase();
+  const p = $('su_password').value;
+  const p2 = $('su_password2').value;
+  if(!f||!l||!m||!e||!p){ toast('Sab fields bharein'); return; }
+  if(p !== p2){ toast('Password match nahi kar raha'); return; }
+  const users = getUsers();
+  if(users.find(x=>x.email===e)){ toast('Email already registered'); return; }
+  const newU = {fname:f,lname:l,mobile:m,email:e,password:p,balance:0};
+  users.push(newU);
+  setUsers(users);
+  // add signup tx
+  const tx = getTx();
+  tx.push({email:e,type:'signup',amount:0,date:new Date().toISOString(),meta:'Signed up'});
+  setTx(tx);
+  toast('Sign up successful — Login karen');
+  // redirect to login
+  showPage('page-login');
+});
+
+// navigation shortcuts
+$('goLogin').addEventListener('click', ()=> showPage('page-login'));
+$('goSignup').addEventListener('click', ()=> showPage('page-signup'));
+$('goAdminLogin').addEventListener('click', ()=> showPage('page-admin-login'));
+
+// --- Login ---
+$('btnLogin').addEventListener('click', ()=>{
+  const e = $('li_email').value.trim().toLowerCase();
+  const p = $('li_password').value;
+  if(!e||!p){ toast('Email aur password dalein'); return; }
+  const user = getUsers().find(x=>x.email===e && x.password===p);
+  if(!user){ toast('Credentials incorrect'); return; }
+  setCurrentUser(e);
+  toast('Login successful');
+  renderDashboard();
+  showPage('page-dashboard');
+});
+
+// --- Admin login ---
+$('btnAdminLogin').addEventListener('click', ()=>{
+  const e = $('ad_email').value.trim().toLowerCase();
+  const p = $('ad_password').value;
+  // hardcoded admin credentials
+  if(e==='admin@example.com' && p==='admin123'){
+    setCurrentUser('admin@system');
+    showAdminPanel();
+    showPage('page-admin-panel');
+    $('btnLogout').style.display='inline-block';
+  } else {
+    toast('Admin credentials wrong');
+  }
+});
+
+// logout
+$('btnLogout').addEventListener('click', ()=>{
+  setCurrentUser(null);
+  // go to login
+  showPage('page-login');
+});
+
+// --- Dashboard / Account Table ---
+function renderDashboard(){
+  const current = getCurrentUser();
+  const users = getUsers();
+  const tbody = $('accountTable');
+  tbody.innerHTML = '';
+  // if logged in, show only current user row; else show all (admin)
+  let list = users;
+  if(current && current !== 'admin@system') list = users.filter(u=>u.email===current);
+  list.forEach(u=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${u.fname} ${u.lname}<div class="small muted">${u.email}</div></td>
+                    <td>₹${u.balance}</td>
+                    <td style="text-align:right"><button class="ghost" data-with="${u.email}">Withdraw</button></td>`;
+    tbody.appendChild(tr);
+  });
+  // attach withdraw buttons
+  tbody.querySelectorAll('button[data-with]').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      const email = ev.currentTarget.getAttribute('data-with');
+      // set a context for withdraw: select that user
+      sessionStorage.setItem('withdrawFor', email);
+      // populate withdraw page
+      const user = getUsers().find(x=>x.email===email);
+      $('withdrawBalance').textContent = `Balance: ₹${user.balance}`;
+      $('wd_amount').value = '';
+      $('wd_msg').textContent = '';
+      showPage('page-withdraw');
+    });
+  });
+}
+
+// --- Withdraw flow (page 4) ---
+$('btnDoWithdraw').addEventListener('click', ()=>{
+  const amt = Number($('wd_amount').value);
+  if(!amt || amt <= 0){ toast('Valid amount daliye'); return; }
+  const forEmail = sessionStorage.getItem('withdrawFor') || getCurrentUser();
+  if(!forEmail){ toast('User not found'); return; }
+  const users = getUsers();
+  const user = users.find(x=>x.email===forEmail);
+  if(!user){ toast('User missing'); return; }
+  if(amt > user.balance){ toast('Insufficient balance'); return; }
+  user.balance = user.balance - amt;
+  setUsers(users);
+  const tx = getTx();
+  tx.push({email:forEmail,type:'withdraw',amount:amt,date:new Date().toISOString(),meta:'Withdraw to bank/UPI'});
+  setTx(tx);
+  $('wd_msg').innerHTML = `<div class="success">Withdraw successful — ₹${amt} sent</div>`;
+  // update displays
+  setTimeout(()=>{ renderDashboard(); renderWallet(); renderHistory(); showPage('page-dashboard'); }, 900);
+});
+
+// --- Bottom nav nav handlers ---
+$('bn_home').addEventListener('click', ()=>{ setActiveNav('bn_home'); renderHome(); showPage('page-home'); });
+$('bn_history').addEventListener('click', ()=>{ setActiveNav('bn_history'); renderHistory(); showPage('page-history'); });
+$('bn_add').addEventListener('click', ()=>{ setActiveNav('bn_add'); showPage('page-add'); });
+$('bn_wallet').addEventListener('click', ()=>{ setActiveNav('bn_wallet'); renderWallet(); showPage('page-wallet'); });
+
+function setActiveNav(id){
+  document.querySelectorAll('nav.bottom-nav button').forEach(b=>b.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// nav buttons on dashboard center
+$('navHome').addEventListener('click', ()=>{ setActiveNav('bn_home'); renderHome(); showPage('page-home'); });
+$('navHistory').addEventListener('click', ()=>{ setActiveNav('bn_history'); renderHistory(); showPage('page-history'); });
+$('navWallet').addEventListener('click', ()=>{ setActiveNav('bn_wallet'); renderWallet(); showPage('page-wallet'); });
+$('navAdd').addEventListener('click', ()=>{ setActiveNav('bn_add'); showPage('page-add'); });
+
+// --- Home (page 5) ---
+function renderHome(){
+  const cur = getCurrentUser();
+  if(!cur) { $('homeSummary').innerHTML = '<div class="small muted">Please login</div>'; return; }
+  const user = getUsers().find(u=>u.email===cur) || {fname:'',balance:0};
+  $('homeSummary').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700">Welcome, ${user.fname}</div>
+        <div class="small muted">${user.email||''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="small muted">Balance</div>
+        <div style="font-size:18px;font-weight:800">₹${user.balance}</div>
+      </div>
+  </div>`;
+}
+
+// --- Add Money page (7) ---
+document.querySelectorAll('.amount-btn').forEach(b=>{
+  b.addEventListener('click', (ev)=>{
+    const amt = ev.currentTarget.getAttribute('data-amt');
+    $('selectedAmountBox').innerHTML = `<div class="muted">Selected: ₹${amt}</div>`;
+    $('payActions').innerHTML = `<div class="pay-row" style="margin-top:8px">
+        <button class="primary" id="btnPayNow">Pay ₹${amt}</button>
+        <button class="ghost" id="btnCancelPay2">Cancel</button>
+      </div>`;
+    document.getElementById('btnPayNow').addEventListener('click', ()=>{
+      // simulate redirect to phone payment
+      sessionStorage.setItem('pendingTopup', JSON.stringify({amt:Number(amt),method:$('pay_method').value}));
+      $('paySimText').textContent = `Redirecting to ${$('pay_method').value}...`;
+      showPage('page-pay-sim');
+    });
+    document.getElementById('btnCancelPay2').addEventListener('click', ()=>{ $('selectedAmountBox').innerHTML=''; $('payActions').innerHTML=''; });
+  });
+});
+
+// payment simulation handlers
+$('btnCompletePay').addEventListener('click', ()=>{
+  const pending = JSON.parse(sessionStorage.getItem('pendingTopup') || 'null');
+  if(!pending){ toast('Koi pending payment nahi'); return; }
+  const cur = getCurrentUser();
+  if(!cur){ toast('Please login to add money'); showPage('page-login'); return; }
+  // credit user
+  const users = getUsers();
+  const user = users.find(u=>u.email===cur);
+  user.balance = (user.balance || 0) + pending.amt;
+  setUsers(users);
+  // add tx
+  const tx = getTx();
+  tx.push({email:cur,type:'credit',amount:pending.amt,date:new Date().toISOString(),meta:`Topup via ${pending.method}`});
+  setTx(tx);
+  sessionStorage.removeItem('pendingTopup');
+  toast(`Payment successful ₹${pending.amt}`);
+  renderDashboard(); renderWallet(); renderHistory();
+  showPage('page-home');
+});
+$('btnCancelPay').addEventListener('click', ()=>{
+  sessionStorage.removeItem('pendingTopup');
+  showPage('page-add');
+});
+
+// --- History (page 9) ---
+function renderHistory(){
+  const cur = getCurrentUser();
+  const listDiv = $('historyList');
+  listDiv.innerHTML = '';
+  if(!cur){ listDiv.innerHTML = '<div class="small muted">Login karke history dekhe.</div>'; return; }
+  const tx = getTx().filter(t=>t.email === cur).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(tx.length === 0){ listDiv.innerHTML = '<div class="small muted">Koi transaction nahi.</div>'; return; }
+  tx.forEach(t=>{
+    const d = new Date(t.date);
+    const el = document.createElement('div');
+    el.className='card';
+    el.style.marginBottom='8px';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between">
+       <div>
+         <div style="font-weight:700">${t.type.toUpperCase()}</div>
+         <div class="small muted">${t.meta}</div>
+       </div>
+       <div style="text-align:right">
+         <div style="font-weight:800">₹${t.amount}</div>
+         <div class="small muted">${d.toLocaleString()}</div>
+       </div>
+    </div>`;
+    listDiv.appendChild(el);
+  });
+}
+
+// --- Wallet (page 11) ---
+function renderWallet(){
+  const cur = getCurrentUser();
+  if(!cur){ $('walletBalance').textContent = 'Please login'; return; }
+  const users = getUsers();
+  const user = users.find(u=>u.email===cur);
+  $('walletBalance').textContent = `Balance: ₹${user.balance}`;
+}
+$('btnInvite').addEventListener('click', ()=>{
+  const cur = getCurrentUser();
+  if(!cur){ toast('Please login to invite'); showPage('page-login'); return; }
+  const urlText = encodeURIComponent('Join this Wallet demo app! Download link: https://example.com');
+  const phone = ''; // empty opens whatsapp chooser
+  const wa = `https://wa.me/${phone}?text=${urlText}`;
+  window.open(wa,'_blank');
+});
+$('btnToWithdraw').addEventListener('click', ()=>{
+  sessionStorage.setItem('withdrawFor', getCurrentUser());
+  const user = getUsers().find(u=>u.email===getCurrentUser());
+  $('withdrawBalance').textContent = `Balance: ₹${user.balance}`;
+  $('wd_amount').value='';
+  $('wd_msg').textContent='';
+  showPage('page-withdraw');
+});
+
+// --- Admin Panel ---
+function showAdminPanel(){
+  const users = getUsers();
+  const tx = getTx();
+  const uDiv = $('adminUsers'); uDiv.innerHTML = '';
+  if(users.length===0) uDiv.innerHTML='<div class="small muted">No users</div>';
+  users.forEach(u=>{
+    const el = document.createElement('div');
+    el.className='card';
+    el.style.marginBottom='8px';
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700">${u.fname} ${u.lname}</div>
+        <div class="small muted">${u.email} • ${u.mobile}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800">₹${u.balance}</div>
+        <div style="margin-top:8px"><button class="ghost" data-e="${u.email}">Edit</button></div>
+      </div>
+    </div>`;
+    uDiv.appendChild(el);
+  });
+  // attach edit to adjust balance (simple prompt)
+  uDiv.querySelectorAll('button[data-e]').forEach(b=>{
+    b.addEventListener('click', (ev)=>{
+      const email = ev.currentTarget.getAttribute('data-e');
+      const users = getUsers();
+      const u = users.find(x=>x.email===email);
+      const val = prompt('Set new balance for '+u.email, u.balance);
+      if(val === null) return;
+      const n = Number(val);
+      if(isNaN(n)){ alert('Invalid'); return; }
+      u.balance = n;
+      setUsers(users);
+      showAdminPanel();
+      renderDashboard();
+    });
+  });
+
+  const txDiv = $('adminTx'); txDiv.innerHTML='';
+  if(tx.length===0) txDiv.innerHTML = '<div class="small muted">No transactions</div>';
+  tx.slice().reverse().forEach(t=>{
+    const div = document.createElement('div');
+    div.className='card';
+    div.style.marginBottom='8px';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between">
+      <div>
+        <div style="font-weight:700">${t.type.toUpperCase()} • ${t.email}</div>
+        <div class="small muted">${t.meta}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800">₹${t.amount}</div>
+        <div class="small muted">${new Date(t.date).toLocaleString()}</div>
+      </div>
+    </div>`;
+    txDiv.appendChild(div);
+  });
+}
+
+// --- initial render decisions ---
+function boot(){
+  const cur = getCurrentUser();
+  if(cur){
+    if(cur === 'admin@system'){ showAdminPanel(); showPage('page-admin-panel'); }
+    else{ renderDashboard(); showPage('page-dashboard'); }
+  } else {
+    showPage('page-signup');
+  }
+  // bottom nav active default
+  setActiveNav('bn_home');
+}
+boot();
+
+</script>
+</body>
+</html>
